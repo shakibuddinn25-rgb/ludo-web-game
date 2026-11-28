@@ -1,0 +1,558 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Classic Ludo - Responsive Web Game</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --red: #ef4444;
+      --red-dark: #b91c1c;
+      --red-light: #fee2e2;
+      --green: #22c55e;
+      --green-dark: #15803d;
+      --green-light: #dcfce7;
+      --yellow: #eab308;
+      --yellow-dark: #a16207;
+      --yellow-light: #fef9c3;
+      --blue: #3b82f6;
+      --blue-dark: #1d4ed8;
+      --blue-light: #dbeafe;
+      --board-border: #334155;
+      --cell-border: #cbd5e1;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: radial-gradient(circle at top, #1e293b 0%, #0f172a 100%);
+      color: #f8fafc;
+      min-height: 100dvh;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      overflow-x: hidden;
+    }
+
+    h1, .game-font {
+      font-family: 'Fredoka', sans-serif;
+    }
+
+    /* Responsive Ludo Board Container */
+    .board-wrapper {
+      width: min(94vw, 66dvh, 540px);
+      aspect-ratio: 1 / 1;
+      padding: 6px;
+      background: linear-gradient(145deg, #475569, #1e293b);
+      border-radius: 16px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.55), inset 0 1px 1px rgba(255, 255, 255, 0.2);
+      position: relative;
+    }
+
+    .ludo-board {
+      width: 100%;
+      height: 100%;
+      display: grid;
+      grid-template-columns: repeat(15, 1fr);
+      grid-template-rows: repeat(15, 1fr);
+      background-color: #ffffff;
+      border-radius: 10px;
+      overflow: hidden;
+      position: relative;
+      border: 2px solid var(--board-border);
+    }
+
+    .cell {
+      border: 0.5px solid var(--cell-border);
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background-color: #ffffff;
+    }
+
+    /* Colored Home Stretches & Start Squares */
+    .cell-red { background-color: var(--red) !important; border-color: rgba(0,0,0,0.18); }
+    .cell-green { background-color: var(--green) !important; border-color: rgba(0,0,0,0.18); }
+    .cell-yellow { background-color: var(--yellow) !important; border-color: rgba(0,0,0,0.18); }
+    .cell-blue { background-color: var(--blue) !important; border-color: rgba(0,0,0,0.18); }
+
+    /* Star Safe Spot Icon */
+    .star-spot::after {
+      content: '★';
+      font-size: clamp(10px, 2.2vw, 18px);
+      line-height: 1;
+      color: rgba(15, 23, 42, 0.35);
+      pointer-events: none;
+      z-index: 1;
+    }
+    .cell-red.star-spot::after,
+    .cell-green.star-spot::after,
+    .cell-yellow.star-spot::after,
+    .cell-blue.star-spot::after {
+      color: rgba(255, 255, 255, 0.85);
+    }
+
+    /* Corner Yards (6x6 overlays) */
+    .yard {
+      position: absolute;
+      width: 40%;
+      height: 40%;
+      padding: 6.5%;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1.5px solid var(--board-border);
+    }
+    .yard-red { top: 0; left: 0; background-color: var(--red); }
+    .yard-green { top: 0; right: 0; background-color: var(--green); }
+    .yard-yellow { bottom: 0; right: 0; background-color: var(--yellow); }
+    .yard-blue { bottom: 0; left: 0; background-color: var(--blue); }
+
+    .yard-inner {
+      width: 100%;
+      height: 100%;
+      background-color: #ffffff;
+      border-radius: 16%;
+      box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.15);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: 1fr 1fr;
+      padding: 14%;
+      gap: 16%;
+    }
+
+    .yard-slot {
+      border-radius: 50%;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: inset 0 2px 4px rgba(0,0,0,0.15);
+    }
+    .yard-red .yard-slot { background-color: var(--red-light); border: 2px solid var(--red); }
+    .yard-green .yard-slot { background-color: var(--green-light); border: 2px solid var(--green); }
+    .yard-yellow .yard-slot { background-color: var(--yellow-light); border: 2px solid var(--yellow); }
+    .yard-blue .yard-slot { background-color: var(--blue-light); border: 2px solid var(--blue); }
+
+    /* Center 3x3 Home Goal Triangles */
+    .center-home {
+      position: absolute;
+      top: 40%;
+      left: 40%;
+      width: 20%;
+      height: 20%;
+      z-index: 3;
+      border: 1.5px solid var(--board-border);
+      background: conic-gradient(
+        from -45deg,
+        var(--green) 0deg 90deg,
+        var(--yellow) 90deg 180deg,
+        var(--blue) 180deg 270deg,
+        var(--red) 270deg 360deg
+      );
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    /* Diagonal cross lines in center home */
+    .center-home::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(to top right, transparent calc(50% - 1px), rgba(30,41,59,0.55) 50%, transparent calc(50% + 1px)),
+        linear-gradient(to bottom right, transparent calc(50% - 1px), rgba(30,41,59,0.55) 50%, transparent calc(50% + 1px));
+      pointer-events: none;
+    }
+
+    .home-crown {
+      z-index: 4;
+      background: rgba(255, 255, 255, 0.92);
+      width: 34%;
+      height: 34%;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(10px, 2vw, 16px);
+      box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+    }
+
+    /* Tokens Layer */
+    .tokens-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    .token {
+      position: absolute;
+      width: 5.2%;
+      height: 5.2%;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      transition: top 0.22s cubic-bezier(0.34, 1.56, 0.64, 1),
+                  left 0.22s cubic-bezier(0.34, 1.56, 0.64, 1),
+                  transform 0.18s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 3px 6px rgba(0, 0, 0, 0.45), inset 0 2px 3px rgba(255, 255, 255, 0.65);
+      border: 2px solid #ffffff;
+      cursor: default;
+      pointer-events: auto;
+    }
+
+    .token::after {
+      content: '';
+      width: 48%;
+      height: 48%;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255, 255, 255, 0.75);
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    .token-red { background: radial-gradient(circle at 30% 30%, #f87171, var(--red-dark)); }
+    .token-green { background: radial-gradient(circle at 30% 30%, #4ade80, var(--green-dark)); }
+    .token-yellow { background: radial-gradient(circle at 30% 30%, #facc15, var(--yellow-dark)); }
+    .token-blue { background: radial-gradient(circle at 30% 30%, #60a5fa, var(--blue-dark)); }
+
+    /* Movable Token Highlight */
+    .token.movable {
+      cursor: pointer;
+      z-index: 25 !important;
+      animation: pulseToken 0.85s infinite alternate ease-in-out;
+      box-shadow: 0 0 0 3px #ffffff, 0 0 14px 4px rgba(255, 255, 255, 0.95);
+    }
+
+    @keyframes pulseToken {
+      0% { transform: translate(-50%, -50%) scale(1.05); }
+      100% { transform: translate(-50%, -50%) scale(1.28); }
+    }
+
+    /* Stack count badge when multiple tokens share a cell */
+    .stack-badge {
+      position: absolute;
+      top: -5px;
+      right: -5px;
+      background: #0f172a;
+      color: #ffffff;
+      font-size: 9px;
+      font-weight: 700;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid #ffffff;
+      z-index: 30;
+    }
+
+    /* Animated Dice Styling */
+    .dice-btn {
+      width: 64px;
+      height: 64px;
+      background: linear-gradient(145deg, #ffffff, #e2e8f0);
+      border-radius: 16px;
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.4), inset 0 2px 2px #ffffff;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      padding: 10px;
+      gap: 4px;
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+      border: 3px solid transparent;
+      position: relative;
+    }
+
+    .dice-btn:active:not(:disabled) {
+      transform: scale(0.92);
+    }
+
+    .dice-btn:disabled {
+      opacity: 0.78;
+      cursor: not-allowed;
+    }
+
+    .dice-btn.ready-to-roll {
+      animation: diceReady 1.2s infinite ease-in-out;
+    }
+
+    @keyframes diceReady {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.07); }
+    }
+
+    .dice-rolling {
+      animation: diceSpin 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+    }
+
+    @keyframes diceSpin {
+      0% { transform: rotate(0deg) scale(1); }
+      25% { transform: rotate(-18deg) scale(1.15); }
+      50% { transform: rotate(18deg) scale(0.92); }
+      75% { transform: rotate(-10deg) scale(1.1); }
+      100% { transform: rotate(0deg) scale(1); }
+    }
+
+    .pip {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background-color: #1e293b;
+      opacity: 0;
+      transform: scale(0.5);
+      transition: opacity 0.12s ease, transform 0.12s ease;
+    }
+
+    .pip.active {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .pip.red-pip {
+      background-color: #dc2626;
+    }
+
+    /* Player Turn Cards */
+    .player-badge {
+      transition: all 0.25s ease;
+      opacity: 0.5;
+      transform: scale(0.96);
+    }
+    .player-badge.active-turn {
+      opacity: 1;
+      transform: scale(1.03);
+      box-shadow: 0 0 0 2px #ffffff, 0 8px 20px rgba(0,0,0,0.4);
+    }
+    .player-badge.inactive-seat {
+      opacity: 0.22;
+      filter: grayscale(0.8);
+    }
+  </style>
+</head>
+<body class="px-3 py-2 sm:py-4">
+
+  <!-- Top Header & Controls -->
+  <header class="w-full max-w-[540px] flex flex-wrap items-center justify-between gap-2 bg-slate-800/80 backdrop-blur-md border border-slate-700/80 px-3.5 py-2.5 rounded-2xl shadow-lg">
+    <div class="flex items-center gap-2">
+      <div class="w-8 h-8 rounded-xl bg-gradient-to-tr from-red-500 via-yellow-400 to-blue-500 flex items-center justify-center shadow">
+        <span class="text-white font-bold text-base">🎲</span>
+      </div>
+      <div>
+        <h1 class="text-lg sm:text-xl font-bold tracking-wide text-white leading-none">LUDO CLASSIC</h1>
+        <p class="text-[11px] text-slate-400 leading-tight mt-0.5">Pass & Play Edition</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <!-- Mode Selector -->
+      <select id="modeSelect" aria-label="Player Mode" class="bg-slate-900 text-slate-100 text-xs sm:text-sm font-semibold px-2.5 py-1.5 rounded-xl border border-slate-600 focus:outline-none focus:border-amber-400 cursor-pointer">
+        <option value="2">2 Players (Red vs Yellow)</option>
+        <option value="4" selected>4 Players (All Colors)</option>
+      </select>
+
+      <!-- Sound Toggle -->
+      <button id="soundToggle" title="Toggle Sound" class="p-2 rounded-xl bg-slate-700/80 hover:bg-slate-600 text-slate-200 transition text-xs sm:text-sm">
+        🔊
+      </button>
+
+      <!-- New Game Button -->
+      <button id="resetBtn" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 active:scale-95 text-slate-950 font-bold text-xs sm:text-sm shadow transition">
+        New Game
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Game Area -->
+  <main class="flex flex-col items-center justify-center my-auto w-full max-w-[540px] gap-2.5">
+
+    <!-- Top Player Indicators (Red & Green) -->
+    <div class="w-full grid grid-cols-2 gap-2.5">
+      <div id="badge-red" class="player-badge flex items-center justify-between px-3 py-1.5 rounded-xl bg-red-600/90 border border-red-400/50 text-white">
+        <div class="flex items-center gap-2">
+          <span class="w-3.5 h-3.5 rounded-full bg-white border-2 border-red-900 shadow-sm"></span>
+          <span class="font-bold text-xs sm:text-sm">RED</span>
+        </div>
+        <span id="score-red" class="text-xs font-semibold bg-black/25 px-2 py-0.5 rounded-lg">Home: 0/4</span>
+      </div>
+
+      <div id="badge-green" class="player-badge flex items-center justify-between px-3 py-1.5 rounded-xl bg-green-600/90 border border-green-400/50 text-white">
+        <div class="flex items-center gap-2">
+          <span class="w-3.5 h-3.5 rounded-full bg-white border-2 border-green-900 shadow-sm"></span>
+          <span class="font-bold text-xs sm:text-sm">GREEN</span>
+        </div>
+        <span id="score-green" class="text-xs font-semibold bg-black/25 px-2 py-0.5 rounded-lg">Home: 0/4</span>
+      </div>
+    </div>
+
+    <!-- 15x15 Ludo Board -->
+    <div class="board-wrapper">
+      <div id="ludoBoard" class="ludo-board">
+        <!-- 225 grid cells generated by JS -->
+
+        <!-- 4 Corner Yards -->
+        <div class="yard yard-red">
+          <div class="yard-inner">
+            <div class="yard-slot" id="yard-red-0"></div>
+            <div class="yard-slot" id="yard-red-1"></div>
+            <div class="yard-slot" id="yard-red-2"></div>
+            <div class="yard-slot" id="yard-red-3"></div>
+          </div>
+        </div>
+
+        <div class="yard yard-green">
+          <div class="yard-inner">
+            <div class="yard-slot" id="yard-green-0"></div>
+            <div class="yard-slot" id="yard-green-1"></div>
+            <div class="yard-slot" id="yard-green-2"></div>
+            <div class="yard-slot" id="yard-green-3"></div>
+          </div>
+        </div>
+
+        <div class="yard yard-yellow">
+          <div class="yard-inner">
+            <div class="yard-slot" id="yard-yellow-0"></div>
+            <div class="yard-slot" id="yard-yellow-1"></div>
+            <div class="yard-slot" id="yard-yellow-2"></div>
+            <div class="yard-slot" id="yard-yellow-3"></div>
+          </div>
+        </div>
+
+        <div class="yard yard-blue">
+          <div class="yard-inner">
+            <div class="yard-slot" id="yard-blue-0"></div>
+            <div class="yard-slot" id="yard-blue-1"></div>
+            <div class="yard-slot" id="yard-blue-2"></div>
+            <div class="yard-slot" id="yard-blue-3"></div>
+          </div>
+        </div>
+
+        <!-- Center Home Goal -->
+        <div class="center-home">
+          <div class="home-crown">👑</div>
+        </div>
+
+        <!-- Tokens Overlay Layer -->
+        <div id="tokensLayer" class="tokens-layer"></div>
+      </div>
+    </div>
+
+    <!-- Bottom Player Indicators (Blue & Yellow) -->
+    <div class="w-full grid grid-cols-2 gap-2.5">
+      <div id="badge-blue" class="player-badge flex items-center justify-between px-3 py-1.5 rounded-xl bg-blue-600/90 border border-blue-400/50 text-white">
+        <div class="flex items-center gap-2">
+          <span class="w-3.5 h-3.5 rounded-full bg-white border-2 border-blue-900 shadow-sm"></span>
+          <span class="font-bold text-xs sm:text-sm">BLUE</span>
+        </div>
+        <span id="score-blue" class="text-xs font-semibold bg-black/25 px-2 py-0.5 rounded-lg">Home: 0/4</span>
+      </div>
+
+      <div id="badge-yellow" class="player-badge flex items-center justify-between px-3 py-1.5 rounded-xl bg-yellow-500/95 border border-yellow-300/60 text-slate-950">
+        <div class="flex items-center gap-2">
+          <span class="w-3.5 h-3.5 rounded-full bg-white border-2 border-yellow-800 shadow-sm"></span>
+          <span class="font-bold text-xs sm:text-sm">YELLOW</span>
+        </div>
+        <span id="score-yellow" class="text-xs font-bold bg-black/15 px-2 py-0.5 rounded-lg">Home: 0/4</span>
+      </div>
+    </div>
+  </main>
+
+  <!-- Bottom Turn & Dice Control Bar -->
+  <footer class="w-full max-w-[540px] bg-slate-800/90 backdrop-blur-md border border-slate-700/80 px-4 py-2.5 rounded-2xl shadow-xl flex items-center justify-between gap-3">
+    <div class="flex flex-col flex-1 min-w-0">
+      <div class="flex items-center gap-2">
+        <span id="turnColorDot" class="w-3.5 h-3.5 rounded-full bg-red-500 border border-white shrink-0"></span>
+        <span id="turnTitle" class="game-font text-base sm:text-lg font-bold tracking-wide text-white truncate">RED'S TURN</span>
+      </div>
+      <p id="statusText" class="text-xs sm:text-sm text-slate-300 truncate mt-0.5">Tap the dice to roll!</p>
+      <label class="inline-flex items-center gap-1.5 mt-1 cursor-pointer w-fit">
+        <input type="checkbox" id="autoMoveCheck" checked class="rounded text-amber-500 focus:ring-0 bg-slate-700 border-slate-500 w-3.5 h-3.5">
+        <span class="text-[11px] text-slate-400">Auto-move single valid token</span>
+      </label>
+    </div>
+
+    <!-- Clickable Animated Dice -->
+    <div class="flex items-center gap-2.5 shrink-0">
+      <button id="diceBtn" class="dice-btn ready-to-roll" aria-label="Roll Dice">
+        <span class="pip" data-pip="0"></span>
+        <span class="pip" data-pip="1"></span>
+        <span class="pip" data-pip="2"></span>
+        <span class="pip" data-pip="3"></span>
+        <span class="pip active" data-pip="4"></span>
+        <span class="pip" data-pip="5"></span>
+        <span class="pip" data-pip="6"></span>
+        <span class="pip" data-pip="7"></span>
+        <span class="pip" data-pip="8"></span>
+      </button>
+    </div>
+  </footer>
+
+  <!-- Celebratory Win Modal -->
+  <div id="winModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+    <div class="bg-slate-800 border-2 border-amber-400/80 rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl transform transition-all">
+      <div class="text-5xl mb-3">🏆🎉</div>
+      <h2 id="winnerTitle" class="game-font text-3xl font-bold text-amber-400 tracking-wide mb-1">RED WINS!</h2>
+      <p id="winnerSubtitle" class="text-slate-300 text-sm mb-6">All 4 tokens safely reached home!</p>
+      <button id="playAgainBtn" class="w-full py-3 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 font-bold text-base shadow-lg active:scale-95 transition">
+        Play Again
+      </button>
+    </div>
+  </div>
+
+  <!-- Confirmation Modal for Reset (No alert/confirm used) -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4">
+    <div class="bg-slate-800 border border-slate-600 rounded-2xl max-w-xs w-full p-5 text-center shadow-2xl">
+      <h3 class="game-font text-xl font-bold text-white mb-1">Restart Game?</h3>
+      <p class="text-slate-300 text-xs sm:text-sm mb-5">Current progress on the board will be reset.</p>
+      <div class="flex gap-2.5">
+        <button id="cancelResetBtn" class="flex-1 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold text-sm transition">
+          Cancel
+        </button>
+        <button id="confirmResetBtn" class="flex-1 py-2 rounded-xl bg-red-500 hover:bg-red-400 text-white font-bold text-sm transition">
+          Restart
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * CLASSIC LUDO GAME ENGINE
+     * Complete 15x15 coordinate geometry, authentic rules, audio synthesis,
+     * stacked token layout, and responsive DOM rendering.
+     */
+
+    // --- 1. AUDIO SYNTHESIZER (Zero external assets required) ---
+    class SoundFX {
+      constructor() {
+        this.enabled = true;
+        this.ctx = null;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      
